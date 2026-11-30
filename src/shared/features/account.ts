@@ -2,17 +2,26 @@ import { fetchEncrypted } from '@/util/data'
 
 export type AccountListener = (data: string[][]) => void
 
-export const AccountState = {
+export type AccountStateType = {
+  state: string[][]
+  subscriber: AccountListener[]
+  subscribe: (listener: AccountListener) => AccountStateType
+  setData: (data: string[][]) => void
+  fetch: () => Promise<string[][]>
+  load: () => Promise<void>
+}
+
+export const AccountState: AccountStateType = {
   state: [] as string[][],
   subscriber: [] as AccountListener[],
 
-  subscribe: (listener: AccountListener) => {
+  subscribe: (listener: AccountListener): AccountStateType => {
     AccountState.subscriber = [...new Set([...AccountState.subscriber, listener])]
     if (AccountState.state.length > 0) listener(AccountState.state)
     return AccountState
   },
 
-  setData: (data: string[][]) => {
+  setData: (data: string[][]): void => {
     AccountState.state = data
     AccountState.subscriber.forEach((l) => l(data))
   },
@@ -30,7 +39,7 @@ export const AccountState = {
     return rows
   },
 
-  load: async () =>
+  load: async (): Promise<void> =>
     AccountState.setData(
       AccountState.state.length > 0 ? AccountState.state : await AccountState.fetch(),
     ),

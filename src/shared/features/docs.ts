@@ -7,17 +7,26 @@ export type DocsData = string[]
 
 export type DocsListener = (data: DocsData[]) => void
 
-export const DocsState = {
+export type DocsStateType = {
+  state: string[][]
+  subscriber: DocsListener[]
+  subscribe: (listener: DocsListener) => DocsStateType
+  setData: (data: string[][]) => void
+  fetch: () => Promise<string[][]>
+  load: () => Promise<void>
+}
+
+export const DocsState: DocsStateType = {
   state: [] as DocsData[],
   subscriber: [] as DocsListener[],
 
-  subscribe: (listener: DocsListener) => {
+  subscribe: (listener: DocsListener): DocsStateType => {
     DocsState.subscriber = [...new Set([...DocsState.subscriber, listener])]
     if (DocsState.state.length > 0) listener(DocsState.state)
     return DocsState
   },
 
-  setData: (data: string[][]) => {
+  setData: (data: string[][]): void => {
     DocsState.state = data
     DocsState.subscriber.forEach((l) => l(data))
   },

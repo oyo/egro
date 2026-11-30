@@ -33,13 +33,23 @@ export const flstkUseEmpty = {
 
 export type LandListener = (data: LandData) => void
 
+export type LandStateType = {
+  state: LandData
+  subscriber: LandListener[]
+  subscribe: (listener: LandListener) => LandStateType
+  setData: (data: LandData) => void
+  hasData: () => boolean
+  fetch: () => Promise<LandData>
+  load: () => Promise<void>
+}
+
 const initialState: LandData = {
   coords: [],
   info: {},
   keys: [],
 }
 
-export const LandState = {
+export const LandState: LandStateType = {
   state: initialState,
   subscriber: [] as LandListener[],
 

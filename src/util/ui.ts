@@ -94,7 +94,7 @@ export const debounce = <T extends unknown[]>(callback: (...args: T) => void, de
 export abstract class Viewable {
   view: Element = N('pre')
 
-  static from(view: string | Element) {
+  static from(view: string | Element): Viewable {
     const element = new (class extends Viewable {})()
     element.view = typeof view === 'string' ? document.querySelector(view)! : view
     return element

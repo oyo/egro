@@ -2,7 +2,14 @@ export type NavOption = 'home' | 'account' | 'chart' | 'land' | 'flur' | 'docs'
 
 export type NavListener = (page: NavOption) => void
 
-export const NavState = {
+export type NavStateType = {
+  state: NavOption
+  subscriber: NavListener[]
+  subscribe: (listener: NavListener) => NavStateType
+  setPage: (page: NavOption) => void
+}
+
+export const NavState: NavStateType = {
   state: 'home' as NavOption,
   subscriber: [] as NavListener[],
 

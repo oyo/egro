@@ -4,11 +4,24 @@ import { cryptoUtils } from '@/shared/datautils/crypto'
 type CryptState = string | undefined
 type KeyListener = (data: string) => void
 
-export const Crypt = {
+export type CryptStateType = {
+  state: CryptState
+  subscriber: Set<KeyListener>
+  subscribe: (listener: KeyListener) => CryptStateType
+  validKey: (userkey?: string) => Promise<boolean>
+  loadKeys: () => Promise<Record<string, string>>
+  decrypt: (pw: string, st: string, iv: string, cipher: string) => Promise<string>
+  decryptData: (data: string, gkey?: string) => Promise<string>
+  encryptData: (data: string) => Promise<string>
+  getKey: () => CryptState
+  setData: (data: string) => void
+}
+
+export const Crypt: CryptStateType = {
   state: process.env.KEY_GLOBAL as CryptState,
   subscriber: new Set<KeyListener>(),
 
-  subscribe: (listener: KeyListener) => {
+  subscribe: (listener: KeyListener): CryptStateType => {
     Crypt.subscriber.add(listener)
     if (Crypt.state) listener(Crypt.state)
     return Crypt
