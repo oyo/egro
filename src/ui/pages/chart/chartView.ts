@@ -1,11 +1,41 @@
-import { BaselineSeries, createChart, type IChartApi } from 'lightweight-charts'
-import { N, Viewable } from '@/util/ui'
-import tb from '@/asset/data/tb.txt?raw'
 import './style.css'
+import {
+  LineSeries,
+  BaselineSeries,
+  createChart,
+  type BaselineStyleOptions,
+  type DeepPartial,
+  type IChartApi,
+  type SeriesOptionsCommon,
+  type LineStyleOptions,
+} from 'lightweight-charts'
+import { N, Viewable } from '@/util/ui'
 import { NavState } from '@/shared/features/nav'
-import { Crypt } from '@/shared/features/crypt'
 import { setFilterValue } from '@/ui/pages/account/accountTable'
 import { AccountState } from '@/shared/features/account'
+import { getWPforDate, readWP } from '@/util/data'
+import tb from '@/asset/data/tb.txt?raw'
+
+const styleWp: DeepPartial<LineStyleOptions & SeriesOptionsCommon> = {
+  color: '#a080ff',
+  lineWidth: 2,
+}
+
+const styleAcc: DeepPartial<LineStyleOptions & SeriesOptionsCommon> = {
+  color: '#00b000',
+  lineWidth: 2,
+}
+
+const styleSum: DeepPartial<BaselineStyleOptions & SeriesOptionsCommon> = {
+  baseLineColor: 'white',
+  topFillColor1: '#00b000',
+  topFillColor2: 'rgba(0, 176, 0, 0.2)',
+  bottomFillColor1: 'orange',
+  bottomFillColor2: 'rgba(255, 165, 0, 0.2)',
+  topLineColor: '#00b000',
+  bottomLineColor: 'orange',
+  lineWidth: 2,
+}
 
 export class ChartView extends Viewable {
   chart?: IChartApi
@@ -30,56 +60,51 @@ export class ChartView extends Viewable {
       setFilterValue(param.time as string)
       NavState.setPage('account')
     })
+    this.chart.applyOptions({
+      localization: {
+        priceFormatter: (v: number) => Math.round(v).toString(),
+      },
+    })
+    const seriesWP = (await readWP(tb)).map((r) => ({ ...r, value: Math.round(r.value) }))
+
+    const series = [{ time: '2016-10-01', value: 0 }]
+      .concat(
+        Object.values(
+          this.rows
+            .map((r) => ({
+              time: r[1] as string,
+              value: Number(r[6]),
+            }))
+            .sort((a, b) => a.time.localeCompare(b.time))
+            .reduce(
+              (a, c) => {
+                a[c.time] = c
+                return a
+              },
+              {} as Record<string, { time: string; value: number }>,
+            ),
+        ),
+      )
+      .map((r) => ({ ...r, value: Math.round(r.value) }))
     const today = new Date().toISOString().substring(0, 10)
-    const seriesWP = (await Crypt.decryptData(tb.trim()))
-      .split('\n')
-      .map((r) => r.split(','))
-      .map((r) => ({ time: r[0], value: Number(r[1]) }))
-    const lastItem = seriesWP[seriesWP.length - 1]
+    const lastItem = series[series.length - 1]
     if (lastItem.time !== today)
-      seriesWP.push({
+      series.push({
         time: today,
         value: lastItem.value,
       })
-    const chartSeriesWP = this.chart.addSeries(BaselineSeries, {
-      baseLineColor: 'white',
-      topFillColor1: 'rgb(176, 176, 176)',
-      topFillColor2: 'rgba(176, 176, 176, 0.2)',
-      bottomFillColor1: 'orange',
-      bottomFillColor2: 'rgba(255, 165, 0, 0.2)',
-      topLineColor: '#b0b0b0',
-      bottomLineColor: 'orange',
-      lineWidth: 2,
-    })
+    const seriesSum = series.map((r) => ({
+      time: r.time,
+      value: Math.round(r.value + getWPforDate(r.time)),
+    }))
+
+    const chartSeriesWP = this.chart.addSeries(LineSeries, styleWp)
     chartSeriesWP.setData(seriesWP)
-    const series = [{ time: '2016-10-01', value: 0 }].concat(
-      Object.values(
-        this.rows
-          .map((r) => ({
-            time: r[1] as string,
-            value: Number(r[6]),
-          }))
-          .sort((a, b) => a.time.localeCompare(b.time))
-          .reduce(
-            (a, c) => {
-              a[c.time] = c
-              return a
-            },
-            {} as Record<string, { time: string; value: number }>,
-          ),
-      ),
-    )
-    const chartSeries = this.chart.addSeries(BaselineSeries, {
-      baseLineColor: 'white',
-      topFillColor1: '#00b000',
-      topFillColor2: 'rgba(0, 176, 0, 0.2)',
-      bottomFillColor1: 'orange',
-      bottomFillColor2: 'rgba(255, 165, 0, 0.2)',
-      topLineColor: '#00b000',
-      bottomLineColor: 'orange',
-      lineWidth: 2,
-    })
-    chartSeries.setData(series)
+    const chartSeriesAcc = this.chart.addSeries(LineSeries, styleAcc)
+    chartSeriesAcc.setData(series)
+    const chartSeriesSum = this.chart.addSeries(BaselineSeries, styleSum)
+    chartSeriesSum.setData(seriesSum)
+
     this.chart.timeScale().fitContent()
     window.addEventListener('resize', (_e: Event) => {
       const dim = {
