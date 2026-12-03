@@ -65,6 +65,7 @@ export class ChartView extends Viewable {
         priceFormatter: (v: number) => Math.round(v).toString(),
       },
     })
+
     const seriesWP = (await readWP(tb)).map((r) => ({ ...r, value: Math.round(r.value) }))
 
     const series = [{ time: '2016-10-01', value: 0 }]
@@ -105,7 +106,11 @@ export class ChartView extends Viewable {
     const chartSeriesSum = this.chart.addSeries(BaselineSeries, styleSum)
     chartSeriesSum.setData(seriesSum)
 
-    this.chart.timeScale().fitContent()
+    this.chart.timeScale().setVisibleRange({
+      from: `${Number(today.substring(0, 4)) - 2}-01-01`,
+      to: series[series.length - 1].time,
+    })
+
     window.addEventListener('resize', (_e: Event) => {
       const dim = {
         width: window.innerWidth * 0.96,
